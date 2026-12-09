@@ -15,21 +15,23 @@ This app can run as a **mock prototype** without backend env vars. To enable **S
 
 ## 3. Prisma schema and data
 
-From the repo root (with `DATABASE_URL` set):
+From the repo root (with `DATABASE_URL` and `DIRECT_URL` set):
 
 ```bash
 npm install
-npm run db:push
+npx prisma migrate deploy
 npm run db:seed
 ```
 
-For production CI/CD, prefer migrations:
+`migrate deploy` applies `prisma/migrations`, including organisation-scoped row level security. Supabase already has `auth.uid()` and the `authenticated` role. A plain Postgres database needs the local stub first, and only there:
 
 ```bash
-npm run db:migrate
+npx tsx scripts/ensure-auth-stub.ts
 ```
 
-Then deploy migrations in your pipeline with `prisma migrate deploy`.
+Do not run that stub on Supabase. It would replace the real `auth.uid()`.
+
+The seed writes the demo organisation, children, staff, one profile linked to Maria S., and the opening day **2026-08-03**. Set `DEMO_AUTH_USER_ID` to a real `auth.users.id` before seeding if that profile should be the stakeholder login. `npm run db:push` is not the deploy path; it does not record this migration.
 
 ## 4. Vercel environment variables
 

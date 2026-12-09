@@ -144,7 +144,9 @@ export function ChildDayLogMock({ childId }: { childId: string }) {
         <p className="text-sm text-muted-foreground">
           {presence === "present"
             ? "✓ Eingecheckt"
-            : `Tageslog — ${formatDateShort(selectedDate)}`}
+            : presence === "checked_out"
+              ? "Abgeholt"
+              : `Tageslog — ${formatDateShort(selectedDate)}`}
         </p>
       </header>
 

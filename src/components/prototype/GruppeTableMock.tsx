@@ -211,7 +211,7 @@ export function GruppeTableMock() {
           <tbody>
             {visibleChildren.map((child) => {
               const presence = getDailyPresenceStatus(child.id, selectedDate);
-              const isCounted = presence === "expected" || presence === "present";
+              const isCounted = isCountedForToday(child.id, selectedDate);
               const data = getKidData(child.id, selectedDate);
               const isExpanded = expandedId === child.id;
 
@@ -232,11 +232,13 @@ export function GruppeTableMock() {
                         <p className="text-xs text-muted-foreground">
                           {presence === "present"
                             ? "✓ Anwesend"
-                            : presence === "planned_absence"
-                              ? "Geplant abwesend"
-                              : presence === "absent_today"
-                                ? "Heute abwesend"
-                                : "Erwartet"}
+                            : presence === "checked_out"
+                              ? "Abgeholt"
+                              : presence === "planned_absence"
+                                ? "Geplant abwesend"
+                                : presence === "absent_today"
+                                  ? "Heute abwesend"
+                                  : "Erwartet"}
                         </p>
                       </div>
                     </td>

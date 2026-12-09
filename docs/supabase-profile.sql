@@ -1,3 +1,5 @@
+-- Profile rows are owned by Prisma (model Profile). The staff-day migration enables
+-- row level security and scopes child data to Profile.organizationId.
 -- Optional: create a public.profiles table in Supabase that mirrors Prisma "Profile",
 -- or manage Profile rows via Prisma only (recommended if Prisma owns the schema).
 --

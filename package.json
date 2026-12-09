@@ -12,6 +12,7 @@
     "db:push": "dotenv -e .env.local -- prisma db push",
     "db:seed": "dotenv -e .env.local -- prisma db seed",
     "lint": "next lint",
+    "test": "node --import tsx --test src/lib/day/dayStore.test.ts",
     "wf:sync": "powershell -ExecutionPolicy Bypass -File ./scripts/git-sync-check.ps1",
     "wf:dev": "powershell -ExecutionPolicy Bypass -File ./scripts/start-worksession.ps1",
     "wf:dev:update": "powershell -ExecutionPolicy Bypass -File ./scripts/start-worksession.ps1 -UpdateDeps",

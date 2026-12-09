@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { mockGroups, mockParentAccounts } from "@/lib/mock";
 import { usePrototypeAuth } from "@/context/PrototypeAuthContext";
+import { usePrototype } from "@/context/PrototypeContext";
 import { usePrototypeTheme } from "@/context/PrototypeThemeContext";
 import {
   ROLE_LABELS,
@@ -39,6 +40,7 @@ export function PrototypeNav() {
   const groupId = searchParams.get("group") ?? mockGroups[0]?.id ?? "g1";
   const date = searchParams.get("date");
   const { role, setRole, parentAccountId, setParentAccountId } = usePrototypeAuth();
+  const { persistence } = usePrototype();
   const { orgThemes, selectedOrgId, setSelectedOrgId } = usePrototypeTheme();
 
   return (
@@ -142,7 +144,9 @@ export function PrototypeNav() {
           </Link>
         );
       })}
-      <span className="ml-auto text-xs text-muted-foreground">Mock</span>
+      <span className="ml-auto text-xs text-muted-foreground">
+        {persistence === "database" ? "Datenbank" : "Mock"}
+      </span>
     </nav>
   );
 }

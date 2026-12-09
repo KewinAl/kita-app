@@ -1,5 +1,5 @@
-// Core schema aligned with docs/PLAN.md (Organization → Location → Group → Child).
-// IDs for seeded demo data match existing mock ids (g1, c1, …) for easier UI migration.
+// Staff-day schema. Calendar dates are YYYY-MM-DD in Europe/Zurich, not timestamps.
+// IDs for seeded demo data match mock ids (g1, c1, …) so the prototype can hydrate them.
 
 generator client {
   provider = "prisma-client-js"
@@ -35,6 +35,8 @@ enum StaffRole {
   Praktikant
 }
 
+/// One row per child per date per slot. `data` matches the prototype day log.
+/// meal/znuni|lunch|zvieri, nap, activity/activity_morning|activity_afternoon, note.
 enum DayLogType {
   meal
   nap
@@ -45,13 +47,14 @@ enum DayLogType {
 }
 
 model Organization {
-  id        String         @id
-  name      String
-  slug      String         @unique
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
-  locations KitaLocation[]
-  profiles  Profile[]
+  id            String         @id
+  name          String
+  slug          String         @unique
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  locations     KitaLocation[]
+  profiles      Profile[]
+  groupDayPlans GroupDayPlan[]
 }
 
 model KitaLocation {
@@ -61,6 +64,8 @@ model KitaLocation {
   name           String
   groups         KitaGroup[]
   staff          Staff[]
+
+  @@index([organizationId])
 }
 
 model KitaGroup {
@@ -70,15 +75,18 @@ model KitaGroup {
   name       String
   sortOrder  Int          @default(0)
   children   Child[]
+
+  @@index([locationId])
 }
 
 model Child {
-  id            String        @id
+  id            String             @id
   firstName     String
   lastName      String
+  /// ISO date YYYY-MM-DD
   dateOfBirth   String
   groupId       String
-  group         KitaGroup     @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  group         KitaGroup          @relation(fields: [groupId], references: [id], onDelete: Restrict)
   daySchedule   DaySchedule?
   daysPresent   Json?
   absentDates   Json?
@@ -87,39 +95,48 @@ model Child {
   attendance    AttendanceRecord[]
   dayLogEntries DayLogEntry[]
   parentLinks   ParentChildLink[]
+
+  @@index([groupId])
 }
 
 model ChildProfile {
-  childId          String  @id
-  child            Child   @relation(fields: [childId], references: [id], onDelete: Cascade)
-  allergies        String?
-  medicalInfo      String?
+  childId           String  @id
+  child             Child   @relation(fields: [childId], references: [id], onDelete: Cascade)
+  allergies         String?
+  medicalInfo       String?
   emergencyContacts Json?
-  parentName       String?
-  emergencyNumber  String?
+  parentName        String?
+  emergencyNumber   String?
+  sleepRoutine      String?
 }
 
 model Staff {
-  id             String    @id
-  userId         String?   @unique @db.Uuid
+  id             String           @id
+  userId         String?          @unique @db.Uuid
   locationId     String
-  location       KitaLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  location       KitaLocation     @relation(fields: [locationId], references: [id], onDelete: Cascade)
   primaryGroupId String?
   name           String
   role           StaffRole
   dayLogEntries  DayLogEntry[]
+  attendance     AttendanceRecord[]
+  groupDayPlans  GroupDayPlan[]
+
+  @@index([locationId])
 }
 
-/// Maps Supabase auth users to app role and organization (RLS-friendly profile row).
+/// Maps Supabase auth.users.id to app role and organization.
 model Profile {
-  id             String       @id @db.Uuid
+  id             String            @id @db.Uuid
   email          String?
-  role           AppRole      @default(general_staff)
+  role           AppRole           @default(general_staff)
   organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  organization   Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
   parentLinks    ParentChildLink[]
+
+  @@index([organizationId])
 }
 
 model ParentChildLink {
@@ -130,36 +147,53 @@ model ParentChildLink {
   child     Child   @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   @@unique([profileId, childId])
+  @@index([childId])
 }
 
+/// status: expected | present | absent_today | planned_absence | checked_out
 model AttendanceRecord {
-  id           String   @id @default(cuid())
-  childId      String
-  child        Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
-  /// ISO date YYYY-MM-DD
-  date         String
-  checkInTime  String?
-  checkOutTime String?
-  pickedUpBy   String?
-  /// expected | present | absent_today | planned_absence (prototype parity)
-  status       String?
+  id            String   @id @default(cuid())
+  childId       String
+  child         Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  /// Kita calendar date, Europe/Zurich, YYYY-MM-DD
+  date          String
+  checkInTime   String?
+  checkOutTime  String?
+  pickedUpBy    String?
+  absenceReason String?
+  /// Info from parents captured at Entgegennehmen. Handover text lives on the note day log.
+  parentInfo    String?
+  status        String?
+  /// Staff member who last wrote this row.
+  staffId       String?
+  staff         Staff?   @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  updatedAt     DateTime @updatedAt
 
   @@unique([childId, date])
   @@index([date])
+  @@index([staffId])
 }
 
 model DayLogEntry {
-  id        String      @id @default(cuid())
+  id        String     @id @default(cuid())
   childId   String
-  child     Child       @relation(fields: [childId], references: [id], onDelete: Cascade)
+  child     Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
   staffId   String?
-  staff     Staff?      @relation(fields: [staffId], references: [id], onDelete: SetNull)
-  /// ISO date YYYY-MM-DD
+  staff     Staff?     @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  /// Kita calendar date, Europe/Zurich, YYYY-MM-DD
   date      String
   type      DayLogType
+  /// znuni | lunch | zvieri | nap | activity_morning | activity_afternoon | note
+  slot      String
+  /// Slot payload. Text slots: { "text": string }. Lunch: { "portions": number, "itemStates": string[] }.
   data      Json?
-  createdAt DateTime?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
   photo     LogPhoto?
+
+  @@unique([childId, date, slot])
+  @@index([date])
+  @@index([staffId])
 }
 
 model LogPhoto {
@@ -168,4 +202,22 @@ model LogPhoto {
   dayLogEntry   DayLogEntry @relation(fields: [dayLogEntryId], references: [id], onDelete: Cascade)
   storagePath   String
   createdAt     DateTime    @default(now())
+}
+
+/// One meal plan per organisation per Kita day (Ablauf).
+model GroupDayPlan {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// Kita calendar date, Europe/Zurich, YYYY-MM-DD
+  date           String
+  znuni          String       @default("")
+  zvieri         String       @default("")
+  lunchItems     Json
+  staffId        String?
+  staff          Staff?       @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, date])
+  @@index([staffId])
 }

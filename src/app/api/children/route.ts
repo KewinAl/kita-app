@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { isDatabaseConfigured, prisma } from "@/lib/db/prisma";
 
 /**
- * Returns children from Postgres when `DATABASE_URL` is set (after `db:push` + `db:seed`).
- * Prototype UI still uses `src/lib/mock` until components are wired to this API.
+ * Returns children from Postgres when `DATABASE_URL` is set (after migrate deploy and seed).
+ * The group roster in the prototype still uses `src/lib/mock`.
+ * Check-in and day logs go through `/api/days/[date]` when the database is configured.
  */
 export async function GET() {
   if (!isDatabaseConfigured()) {

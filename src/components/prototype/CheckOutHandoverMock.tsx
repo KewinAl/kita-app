@@ -14,6 +14,13 @@ import { PROTOTYPE_TODAY, clampToCalendarWindow } from "@/lib/prototypeCalendar"
 
 const TODAY = PROTOTYPE_TODAY;
 
+function nowTime() {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`;
+}
+
 interface CheckOutHandoverMockProps {
   groupId?: string;
 }
@@ -21,7 +28,7 @@ interface CheckOutHandoverMockProps {
 export function CheckOutHandoverMock({ groupId }: CheckOutHandoverMockProps) {
   const searchParams = useSearchParams();
   const selectedDate = clampToCalendarWindow(searchParams.get("date") ?? TODAY);
-  const { getDailyPresenceStatus, getKidData } = usePrototype();
+  const { getDailyPresenceStatus, getKidData, setDailyPresenceStatus } = usePrototype();
   const effectiveGroupId = groupId ?? mockGroups[0]?.id ?? "g1";
   const children =
     effectiveGroupId === "all"
@@ -56,7 +63,17 @@ export function CheckOutHandoverMock({ groupId }: CheckOutHandoverMockProps) {
         </p>
       </header>
 
-      <Button type="button" variant="outline" className="w-full">
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        onClick={() => {
+          const time = nowTime();
+          presentChildren.forEach((child) => {
+            setDailyPresenceStatus(child.id, "checked_out", selectedDate, { checkOutTime: time });
+          });
+        }}
+      >
         Alle abgeholt
       </Button>
 
@@ -83,7 +100,16 @@ export function CheckOutHandoverMock({ groupId }: CheckOutHandoverMockProps) {
                       {isExpanded ? "▼ Tageslog ausblenden" : "▶ Tageslog für Übergabe anzeigen"}
                     </p>
                   </button>
-                  <Button type="button" size="sm" className="shrink-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() =>
+                      setDailyPresenceStatus(child.id, "checked_out", selectedDate, {
+                        checkOutTime: nowTime(),
+                      })
+                    }
+                  >
                     Abholen
                   </Button>
                 </div>

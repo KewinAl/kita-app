@@ -17,17 +17,29 @@ Open [http://localhost:3000](http://localhost:3000) and click **View Prototype**
 
 ## Backend (Supabase + Prisma)
 
-The product plan uses **PostgreSQL (Supabase)**, **Prisma**, **Supabase Auth**, and **Storage**. The app runs **without** these for local UI work; when you are ready:
+The product plan uses **PostgreSQL (Supabase)**, **Prisma**, **Supabase Auth**, and **Storage**. The prototype runs **without** these and keeps the day in memory (the nav shows **Mock**).
 
-1. Copy [.env.example](.env.example) to `.env.local` and fill in Supabase + `DATABASE_URL`.
-2. Apply schema and seed:
+With a database, check-in, checkout, the day log, and the group meal plan are saved. The nav shows **Datenbank**. The child roster on screen is still the mock list. Open **3 August 2026** for the seeded demo day (Anna and Ben checked in, Clara absent). Other dates start empty. Calendar dates are `Europe/Zurich` keys (`YYYY-MM-DD`).
+
+1. Copy [.env.example](.env.example) to `.env.local`.
+2. Set `DATABASE_URL` and `DIRECT_URL` to the same Postgres URL for a local database. On Supabase, use the pooled URL and the direct URL from the dashboard.
+3. Local Postgres has no Supabase auth schema. Create a stub **only** on that database (never on a Supabase project):
 
    ```bash
-   npm run db:push
+   npx tsx scripts/ensure-auth-stub.ts
+   ```
+
+4. Apply the migration and seed:
+
+   ```bash
+   npx prisma migrate deploy
    npm run db:seed
    ```
 
-3. Optional: require login for `/prototype` by setting `NEXT_PUBLIC_REQUIRE_AUTH=true`, then use [/login](/login) (magic link or password).
+5. `npm run dev`. In local dev, writes are attributed to Maria S. (`s1`) until a real session exists. To attach a Supabase user, set `DEMO_AUTH_USER_ID` to their `auth.users.id` and seed again. Set `ALLOW_DEMO_ACTOR=false` in production so a missing session is rejected.
+6. Optional: require login for `/prototype` by setting `NEXT_PUBLIC_REQUIRE_AUTH=true`, then use [/login](/login) (magic link or password).
+
+`npm test` checks a child in and reads that attendance and day log back. It needs `DATABASE_URL` after migrate and seed. CI does this on every pull request, then lint and build.
 
 Full deploy steps: [docs/DEPLOY.md](docs/DEPLOY.md).
 
