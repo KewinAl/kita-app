@@ -1,4 +1,5 @@
-import { PrismaClient, StaffRole, DaySchedule } from "@prisma/client";
+import { PrismaClient, StaffRole, DaySchedule, type DayLogType, type Prisma } from "@prisma/client";
+import { DEMO_DAY, DEMO_ORG_ID, DEMO_PROFILE_ID, DEMO_STAFF_ID } from "../src/lib/day/constants";
 
 const prisma = new PrismaClient();
 
@@ -132,8 +133,171 @@ async function main() {
     });
   }
 
+  const profileId = demoProfileId();
+  await prisma.profile.upsert({
+    where: { id: profileId },
+    create: {
+      id: profileId,
+      email: "maria.s@demo.kita",
+      role: "general_staff",
+      organizationId: DEMO_ORG_ID,
+    },
+    update: {
+      email: "maria.s@demo.kita",
+      role: "general_staff",
+      organizationId: DEMO_ORG_ID,
+    },
+  });
+  await prisma.staff.update({
+    where: { id: DEMO_STAFF_ID },
+    data: { userId: profileId },
+  });
+
+  await seedChildProfiles();
+  await seedDemoDay(profileId);
+
   console.log("Seed completed: org, location, groups, children (30), staff (14).");
-  console.log("Day logs / attendance stay in prototype mocks (historySeed) until DB wiring.");
+  console.log(`Demo login profile ${profileId} is linked to staff ${DEMO_STAFF_ID} (Maria S.).`);
+  console.log(`Demo day ${DEMO_DAY}: c1 and c2 checked in, c3 absent, meal plan and day logs saved.`);
+}
+
+function demoProfileId() {
+  const fromEnv = process.env.DEMO_AUTH_USER_ID?.trim();
+  if (!fromEnv) return DEMO_PROFILE_ID;
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(fromEnv)) {
+    return fromEnv;
+  }
+  console.warn("DEMO_AUTH_USER_ID is not a UUID; using the built-in demo profile id.");
+  return DEMO_PROFILE_ID;
+}
+
+async function seedChildProfiles() {
+  const profiles: Prisma.ChildProfileUncheckedCreateInput[] = [
+    {
+      childId: "c1",
+      allergies: "Keine bekannt",
+      medicalInfo: null,
+      parentName: "Maria Müller",
+      emergencyNumber: "+41 79 111 22 33",
+      sleepRoutine: "Mittagsschlaf ca. 13:00–15:00 Uhr, Schnuffeltuch.",
+      emergencyContacts: {
+        backupContactName: "Thomas Müller",
+        backupContactPhone: "+41 79 222 33 44",
+      },
+    },
+    {
+      childId: "c2",
+      allergies: "Erdnüsse",
+      medicalInfo: "Notfallmedikation bei Betreuerin",
+      parentName: "Sam Keller",
+      emergencyNumber: "+41 78 333 44 55",
+      sleepRoutine: null,
+      emergencyContacts: { backupContactName: null, backupContactPhone: null },
+    },
+  ];
+  for (const profile of profiles) {
+    await prisma.childProfile.upsert({
+      where: { childId: profile.childId },
+      create: profile,
+      update: profile,
+    });
+  }
+}
+
+async function seedDemoDay(staffUserId: string) {
+  const staff = await prisma.staff.findUnique({ where: { userId: staffUserId } });
+  const staffId = staff?.id ?? DEMO_STAFF_ID;
+  const date = DEMO_DAY;
+
+  await prisma.groupDayPlan.upsert({
+    where: { organizationId_date: { organizationId: DEMO_ORG_ID, date } },
+    create: {
+      organizationId: DEMO_ORG_ID,
+      date,
+      znuni: "Obstteller, Vollkornbrot",
+      zvieri: "Naturjoghurt, Apfelstücke",
+      lunchItems: ["Spaghetti", "Tomatensauce", "Salat", "Gemüse"],
+      staffId,
+    },
+    update: {
+      znuni: "Obstteller, Vollkornbrot",
+      zvieri: "Naturjoghurt, Apfelstücke",
+      lunchItems: ["Spaghetti", "Tomatensauce", "Salat", "Gemüse"],
+      staffId,
+    },
+  });
+
+  const attendance: Prisma.AttendanceRecordUncheckedCreateInput[] = [
+    {
+      id: "att-demo-c1",
+      childId: "c1",
+      date,
+      status: "present",
+      checkInTime: "08:05",
+      parentInfo: "Hat gut geschlafen",
+      staffId,
+    },
+    {
+      id: "att-demo-c2",
+      childId: "c2",
+      date,
+      status: "present",
+      checkInTime: "08:22",
+      parentInfo: "Erdnuss-Notfallset im Rucksack",
+      staffId,
+    },
+    {
+      id: "att-demo-c3",
+      childId: "c3",
+      date,
+      status: "absent_today",
+      absenceReason: "Krank",
+      staffId,
+    },
+  ];
+  for (const row of attendance) {
+    await prisma.attendanceRecord.upsert({
+      where: { childId_date: { childId: row.childId, date } },
+      create: row,
+      update: {
+        status: row.status,
+        checkInTime: row.checkInTime ?? null,
+        parentInfo: row.parentInfo ?? null,
+        absenceReason: row.absenceReason ?? null,
+        staffId,
+      },
+    });
+  }
+
+  const logs: { childId: string; slot: string; type: DayLogType; data: Prisma.InputJsonValue }[] = [
+    { childId: "c1", slot: "znuni", type: "meal", data: { text: "Obstteller, Vollkornbrot" } },
+    {
+      childId: "c1",
+      slot: "lunch",
+      type: "meal",
+      data: { portions: 2, itemStates: ["default", "default", "default", "default"] },
+    },
+    { childId: "c1", slot: "zvieri", type: "meal", data: { text: "Naturjoghurt, Apfelstücke" } },
+    { childId: "c1", slot: "nap", type: "nap", data: { text: "13:05–14:40, ruhig" } },
+    { childId: "c1", slot: "activity_morning", type: "activity", data: { text: "Kreise malen" } },
+    { childId: "c1", slot: "activity_afternoon", type: "activity", data: { text: "Garten" } },
+    { childId: "c1", slot: "note", type: "note", data: { text: "Hat gut geschlafen" } },
+    { childId: "c2", slot: "znuni", type: "meal", data: { text: "Obstteller, Vollkornbrot" } },
+    {
+      childId: "c2",
+      slot: "lunch",
+      type: "meal",
+      data: { portions: 1, itemStates: ["default", "exclude", "default", "default"] },
+    },
+    { childId: "c2", slot: "note", type: "note", data: { text: "Erdnuss-Notfallset im Rucksack" } },
+  ];
+  for (const log of logs) {
+    await prisma.dayLogEntry.upsert({
+      where: { childId_date_slot: { childId: log.childId, date, slot: log.slot } },
+      create: { ...log, date, staffId },
+      update: { type: log.type, data: log.data, staffId },
+    });
+  }
 }
 
 main()

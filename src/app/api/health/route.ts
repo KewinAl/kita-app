@@ -1,7 +1,10 @@
-import { NextResponse } from "next/server";
 import { isDatabaseConfigured, prisma } from "@/lib/db/prisma";
+import { dayJson, requireViewer } from "@/lib/day/http";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireViewer(request);
+  if (denied) return denied;
+
   const dbConfigured = isDatabaseConfigured();
   let dbOk = false;
   if (dbConfigured) {
@@ -13,7 +16,7 @@ export async function GET() {
     }
   }
 
-  return NextResponse.json({
+  return dayJson({
     ok: true,
     database: dbConfigured ? (dbOk ? "connected" : "error") : "not_configured",
     supabase: Boolean(

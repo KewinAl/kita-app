@@ -39,7 +39,8 @@ export function EntgegennehmenMock({ groupId }: EntgegennehmenMockProps) {
   const selectedDate = clampToCalendarWindow(
     searchParams.get("date") ?? PROTOTYPE_TODAY
   );
-  const { getDailyPresenceStatus, setDailyPresenceStatus, setKidData } = usePrototype();
+  const { getDailyPresenceStatus, getAttendanceDetail, setDailyPresenceStatus, setKidData } =
+    usePrototype();
   const isAllGroups = groupId === "all";
   const children = isAllGroups
     ? mockChildren
@@ -153,10 +154,18 @@ export function EntgegennehmenMock({ groupId }: EntgegennehmenMockProps) {
                     type="button"
                     size="sm"
                     onClick={() => {
-                      setKidData(child.id, {
-                        infosForParents: state?.parentInfo?.trim() || "Alles in Ordnung",
-                      }, selectedDate);
-                      setDailyPresenceStatus(child.id, "present", selectedDate);
+                      const parentInfo = state?.parentInfo?.trim() || "";
+                      setKidData(
+                        child.id,
+                        { infosForParents: parentInfo || "Alles in Ordnung" },
+                        selectedDate
+                      );
+                      setDailyPresenceStatus(child.id, "present", selectedDate, {
+                        checkInTime: state?.checkInTime || nowTime(),
+                        checkOutTime: null,
+                        absenceReason: null,
+                        parentInfo: parentInfo || null,
+                      });
                     }}
                   >
                     Check-in bestätigen
@@ -192,10 +201,18 @@ export function EntgegennehmenMock({ groupId }: EntgegennehmenMockProps) {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      setKidData(child.id, {
-                        infosForParents: state?.parentInfo?.trim() || "Alles in Ordnung",
-                      }, selectedDate);
-                      setDailyPresenceStatus(child.id, "absent_today", selectedDate);
+                      const parentInfo = state?.parentInfo?.trim() || "";
+                      setKidData(
+                        child.id,
+                        { infosForParents: parentInfo || "Alles in Ordnung" },
+                        selectedDate
+                      );
+                      setDailyPresenceStatus(child.id, "absent_today", selectedDate, {
+                        checkInTime: null,
+                        checkOutTime: null,
+                        absenceReason: state?.absentReason ?? "Krank",
+                        parentInfo: parentInfo || null,
+                      });
                     }}
                   >
                     Heute abwesend markieren
@@ -220,14 +237,20 @@ export function EntgegennehmenMock({ groupId }: EntgegennehmenMockProps) {
                       {child.firstName} {child.lastName}
                     </p>
                     <p className="text-xs text-green-600">
-                      ✓ {state?.checkInTime || "—"}
+                      ✓ {getAttendanceDetail(child.id, selectedDate)?.checkInTime || state?.checkInTime || "—"}
                     </p>
                   </div>
                   <Button
                     type="button"
                     size="sm"
                     variant="ghost"
-                    onClick={() => setDailyPresenceStatus(child.id, "expected", selectedDate)}
+                    onClick={() =>
+                      setDailyPresenceStatus(child.id, "expected", selectedDate, {
+                        checkInTime: null,
+                        checkOutTime: null,
+                        absenceReason: null,
+                      })
+                    }
                   >
                     Rückgängig
                   </Button>
@@ -251,14 +274,22 @@ export function EntgegennehmenMock({ groupId }: EntgegennehmenMockProps) {
                       {child.firstName} {child.lastName}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {state?.absentReason || "Abwesend"}
+                      {getAttendanceDetail(child.id, selectedDate)?.absenceReason ||
+                        state?.absentReason ||
+                        "Abwesend"}
                     </p>
                   </div>
                   <Button
                     type="button"
                     size="sm"
                     variant="ghost"
-                    onClick={() => setDailyPresenceStatus(child.id, "expected", selectedDate)}
+                    onClick={() =>
+                      setDailyPresenceStatus(child.id, "expected", selectedDate, {
+                        checkInTime: null,
+                        checkOutTime: null,
+                        absenceReason: null,
+                      })
+                    }
                   >
                     Rückgängig
                   </Button>

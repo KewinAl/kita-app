@@ -33,11 +33,13 @@ export function ParentOverviewMock() {
   const presenceLabel =
     presence === "present"
       ? "Heute anwesend"
-      : presence === "planned_absence"
-        ? "Geplant abwesend"
-        : presence === "absent_today"
-          ? "Heute abwesend"
-          : "Erwartet";
+      : presence === "checked_out"
+        ? "Heute abgeholt"
+        : presence === "planned_absence"
+          ? "Geplant abwesend"
+          : presence === "absent_today"
+            ? "Heute abwesend"
+            : "Erwartet";
 
   return (
     <section className="mt-6 space-y-3">

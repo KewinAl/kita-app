@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { DayRecordSync } from "@/components/prototype/DayRecordSync";
 import { PrototypeNav } from "@/components/prototype/PrototypeNav";
 import { PrototypeRouteGuard } from "@/components/prototype/PrototypeRouteGuard";
 import { PrototypeAuthProvider } from "@/context/PrototypeAuthContext";
@@ -19,6 +20,7 @@ export default function PrototypeLayout({
             <div className="min-h-screen bg-muted/30">
               <Suspense fallback={<div className="h-10 border-b bg-background" />}>
                 <PrototypeNav />
+                <DayRecordSync />
               </Suspense>
               <PrototypeRouteGuard>{children}</PrototypeRouteGuard>
             </div>
