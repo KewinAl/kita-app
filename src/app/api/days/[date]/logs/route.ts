@@ -10,7 +10,7 @@ export async function PUT(
 ) {
   const { date } = await context.params;
   const body = (await request.json().catch(() => null)) as { entries?: unknown } | null;
-  return withDayActor(async (actor) => {
+  return withDayActor(request, async (actor) => {
     if (!body || !Array.isArray(body.entries)) {
       return NextResponse.json({ error: "invalid_log" }, { status: 400 });
     }

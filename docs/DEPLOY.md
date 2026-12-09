@@ -29,7 +29,7 @@ npm run db:seed
 npx tsx scripts/ensure-auth-stub.ts
 ```
 
-Do not run that stub on Supabase. It would replace the real `auth.uid()`.
+Do not run that stub on Supabase. It would replace the real `auth.uid()`. A database without `auth.uid()` still migrates; row level security policies are added only when that function and the `authenticated` role exist. The published app database is that case, and the day routes require the signed-in viewer instead.
 
 The seed writes the demo organisation, children, staff, one profile linked to Maria S., and the opening day **2026-08-03**. Set `DEMO_AUTH_USER_ID` to a real `auth.users.id` before seeding if that profile should be the stakeholder login. `npm run db:push` is not the deploy path; it does not record this migration.
 

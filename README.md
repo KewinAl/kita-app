@@ -39,7 +39,7 @@ With a database, check-in, checkout, the day log, and the group meal plan are sa
 5. `npm run dev`. In local dev, writes are attributed to Maria S. (`s1`) until a real session exists. To attach a Supabase user, set `DEMO_AUTH_USER_ID` to their `auth.users.id` and seed again. Set `ALLOW_DEMO_ACTOR=false` in production so a missing session is rejected.
 6. Optional: require login for `/prototype` by setting `NEXT_PUBLIC_REQUIRE_AUTH=true`, then use [/login](/login) (magic link or password).
 
-`npm test` checks a child in and reads that attendance and day log back. It needs `DATABASE_URL` after migrate and seed. CI does this on every pull request, then lint and build.
+`npm test` checks a child in and reads that attendance and day log back. It needs `DATABASE_URL` after migrate and seed. CI does this on every pull request, then lint and build. `npm run build` applies migrations when `DATABASE_URL` is set, and seeds the demo Kita only when the database is still empty. Day routes require the signed-in viewer.
 
 Full deploy steps: [docs/DEPLOY.md](docs/DEPLOY.md).
 

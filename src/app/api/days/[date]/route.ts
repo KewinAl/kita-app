@@ -3,11 +3,11 @@ import { getDay } from "@/lib/day/dayStore";
 import { withDayActor } from "@/lib/day/http";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ date: string }> }
 ) {
   const { date } = await context.params;
-  return withDayActor(async (actor) => {
+  return withDayActor(request, async (actor) => {
     const day = await getDay(date, actor.organizationId);
     return NextResponse.json({
       configured: true,

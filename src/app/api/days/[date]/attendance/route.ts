@@ -13,7 +13,7 @@ export async function PUT(
 ) {
   const { date } = await context.params;
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  return withDayActor(async (actor) => {
+  return withDayActor(request, async (actor) => {
     if (!body || typeof body.childId !== "string" || body.childId.trim() === "") {
       return NextResponse.json({ error: "invalid_child" }, { status: 400 });
     }

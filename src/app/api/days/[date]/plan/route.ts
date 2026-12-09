@@ -9,7 +9,7 @@ export async function PUT(
 ) {
   const { date } = await context.params;
   const body = await request.json().catch(() => null);
-  return withDayActor(async (actor) => {
+  return withDayActor(request, async (actor) => {
     const plan = assertDayPlan(body);
     const saved = await savePlan(date, actor, plan);
     return NextResponse.json({ configured: true, plan: saved });

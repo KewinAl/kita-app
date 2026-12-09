@@ -37,12 +37,7 @@ async function signedInUserId(): Promise<string | null> {
   }
 }
 
-/** Supabase session when present, otherwise the seeded staff member in local dev. */
-export async function resolveActor(): Promise<DayActor> {
-  const userId = await signedInUserId();
-  if (userId) return actorFromProfile(userId);
-  if (!demoActorAllowed()) throw new DayStoreError("unauthenticated", 401);
-
+async function demoStaffActor(): Promise<DayActor> {
   const staff = await prisma.staff.findUnique({ where: { id: DEMO_STAFF_ID } });
   if (!staff?.userId) throw new DayStoreError("demo_actor_missing", 403);
   const profile = await prisma.profile.findUnique({ where: { id: staff.userId } });
@@ -53,4 +48,17 @@ export async function resolveActor(): Promise<DayActor> {
     staffId: staff.id,
     staffName: staff.name,
   };
+}
+
+/**
+ * Supabase user when one is signed in.
+ * Otherwise the seeded staff member (Maria S.), for a verified viewer of the shared demo Kita.
+ * Callers must already have checked the viewer. Production without that check is refused
+ * unless ALLOW_DEMO_ACTOR=true.
+ */
+export async function resolveActor(viewerVerified = false): Promise<DayActor> {
+  const userId = await signedInUserId();
+  if (userId) return actorFromProfile(userId);
+  if (!viewerVerified && !demoActorAllowed()) throw new DayStoreError("unauthenticated", 401);
+  return demoStaffActor();
 }
